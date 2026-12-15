@@ -22,8 +22,27 @@ def mock_up():
         return False
 
 
+CHILD = [None]
+
+
+def start_mock():
+    CHILD[0] = subprocess.Popen([sys.executable, os.path.join(ROOT, "mock-api", "server.py")],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+    for _ in range(50):
+        if mock_up():
+            return True
+        time.sleep(0.2)
+    return False
+
+
+def restart_mock():
+    if CHILD[0]:
+        CHILD[0].terminate()
+        CHILD[0].wait(timeout=5)
+        start_mock()
+
+
 def main():
-    child = None
     if not mock_up():
         print("Checking the data (tools/check_data.py)...")
         r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "check_data.py")],
@@ -31,18 +50,15 @@ def main():
         if r.returncode != 0:
             sys.exit("check_data.py failed: run it by itself to see why.")
         print("Starting the mock GREATER API on http://127.0.0.1:8787 ...")
-        child = subprocess.Popen([sys.executable, os.path.join(ROOT, "mock-api", "server.py")],
-                                 stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
-        for _ in range(50):
-            if mock_up():
-                break
-            time.sleep(0.2)
-        else:
+        if not start_mock():
             sys.exit("The mock API didn't start. Is port 8787 in use?")
     else:
-        print("Mock GREATER API already running on :8787.")
+        print("Mock GREATER API already running on :8787. (Reset demo resets its clock and outbox;"
+              " restart it yourself to clear recorded assignments.)")
     import app  # noqa: E402
     import volunteers  # noqa: E402,F401  (registers steps 3 and 4)
+    if CHILD[0]:
+        app.RESTART_MOCK[0] = restart_mock
     if "--no-browser" not in sys.argv:
         try:
             webbrowser.open("http://127.0.0.1:8790")
@@ -53,8 +69,8 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
-        if child:
-            child.terminate()
+        if CHILD[0]:
+            CHILD[0].terminate()
 
 
 if __name__ == "__main__":

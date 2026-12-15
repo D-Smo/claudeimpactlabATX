@@ -351,7 +351,10 @@ class Handler(BaseHTTPRequestHandler):
             with LOCK:
                 STATE["gifts"].clear()
                 STATE["seq"] = 0
-            RESET_HOOKS and [h() for h in RESET_HOOKS]
+            for h in RESET_HOOKS:
+                h()
+            if RESTART_MOCK[0]:
+                RESTART_MOCK[0]()   # a fresh mock clears the clock, outbox and assignments
             mock("POST", "/outbox/reset")
             return self.send(*mock("POST", "/clock/reset"))
         if p == "/api/clock/advance":
@@ -363,6 +366,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 GET_ROUTES, POST_ROUTES, RESET_HOOKS = {}, {}, []
+RESTART_MOCK = [None]  # set by run.py when it owns the mock API process
 
 
 def serve(port=8790):
