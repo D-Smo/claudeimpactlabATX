@@ -191,6 +191,7 @@ function renderGifts(s){
           <div style="grid-column:span 3"><label>Source reference</label><input data-k="source_ref" value="${esc(g.source_ref)}" ${ro}></div>
         </div>
         ${g.missing && g.missing.length && !ok ? `<div class="warn">Couldn't find: ${g.missing.map(esc).join(", ")}. Fill it in from the original before approving.</div>` : ""}
+        ${g.export_match ? `<div class="good">Matched in the platform export: ${esc(g.export_match)}.</div>` : ""}
         ${prefLine(g)}
         ${dup ? `<div class="alert">Not counted. A person checks it: dismiss it, or confirm it's a separate gift.</div>` : ""}
         ${ok ? `<div style="margin-top:10px"><label class="note"><b>Thank-you draft</b> (editable, goes in the export; nothing is sent)</label>

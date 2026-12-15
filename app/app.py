@@ -203,17 +203,26 @@ def import_test_inbox():
     for m in inbox["messages"]:
         if m.get("channel") != "platform":
             continue
+        if any(g.get("source_id") == m["message_id"] for g in STATE["gifts"]):
+            continue
         row = parse_notice(m["body"], source="GREATER test inbox", source_id=m["message_id"])
         row["is_person"] = True
         row["donor_email_for_checks"] = EMAIL_RE.search(m["body"]).group(0) if EMAIL_RE.search(m["body"]) else ""
         added.append(new_gift(row))
-        # The same gift as the platform's export reports it (one row per export line).
-        for i, r in enumerate(actblue_rows_for(row["source_ref"]) if row["source_ref"] else []):
+        # Cross-check against the platform's export. The first matching line confirms the
+        # notice; any further line with the same reference is a repeat and is held for review.
+        lines = actblue_rows_for(row["source_ref"]) if row["source_ref"] else []
+        if lines:
+            r0 = lines[0]
+            row["export_match"] = "ActBlue export receipt %s, $%s, %s" % (r0["receipt_id"], r0["amount"], r0["designation"])
+            if row["stated_purpose"] == "Not stated" and r0["designation"]:
+                row["stated_purpose"] = r0["designation"]
+        for r in lines[1:]:
             ex = {"date": r["date"][:10], "donor_label": "%s %s" % (r["donor_first_name"], r["donor_last_name"]),
                   "amount": "%.2f" % float(r["amount"]), "recurring": r["recurring"] if r["recurring"] != "one-time" else "",
                   "stated_purpose": r["designation"] or "Not stated", "source_ref": r["reference_code"],
                   "source": "ActBlue export line", "source_id": r["receipt_id"],
-                  "original_text": "ActBlue for Charities export: receipt %s, %s, $%s %s, %s, ref %s, payout %s" % (
+                  "original_text": "ActBlue for Charities export line: receipt %s, %s, $%s %s, %s, ref %s, payout %s" % (
                       r["receipt_id"], r["date"], r["amount"], r["recurring"], r["designation"],
                       r["reference_code"], r["payout_date"] or "(blank)"),
                   "missing": [], "is_person": True, "donor_email_for_checks": r["donor_email"]}
