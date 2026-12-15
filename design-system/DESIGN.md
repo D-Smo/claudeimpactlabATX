@@ -7,7 +7,14 @@ A drop-in look for any prototype built in this pack, in any of the four tracks. 
 
 **Use it:** copy this folder next to your page, add `<link rel="stylesheet" href="design-system/tokens.css">`, put `class="q-app"` on `<body>`, and build from the classes below. Without network the font falls back to the system sans; the layout holds.
 
-**Sources.** Built from BRAND.md (which comes from the GREATER app's own design system), the guardrails and the UI asks in `tracks/*/README.md`, `BRIEF.md` and `CLAUDE.md`. The live site qwell.lgbt was **not** opened: GUARDRAILS.md says not to connect to any live QWELL system, "the QWELL website" included, so BRAND.md stands in for it.
+**Sources.** BRAND.md (from the GREATER app's design system), the guardrails, the UI asks in `tracks/*/README.md`, `BRIEF.md` and `CLAUDE.md`, and the qwell.lgbt home page, opened once read-only in a browser as `docs/public-links.md` allows (no crawling, no forms).
+
+## Two layers
+
+- **Base (`class="q-app"`)**: the calm GREATER app look from BRAND.md. Plus Jakarta Sans, rounded corners, soft shadows, ink and pink on warm paper.
+- **Site layer (`class="q-app q-site"`)**: the loud qwell.lgbt look. Anton uppercase display over Inter body, hot pink `#FF2DA1`, yellow `#FFD400`, near-black `#111`, off-white `#F7F7F5`, square corners, 2 px ink borders and hard offset shadows (5 px, 10 px on heroes) that collapse when a button is pressed. The rainbow (`#FF2DA1`, `#D8410E`, `#FFD400`, `#00C853`, `#0066FF`, `#5300C7`) appears as the header band, the wordmark diamond and tile shadows. `sample.html` uses this layer. Use it for demos that should feel like QWELL; use the base for screens that should feel like the GREATER app.
+
+Site-layer contrast rules: black text on hot pink (5.5:1) and on yellow (13:1); white on hot pink only at 24 px and up (3.2:1); pink as text uses `#C4007A` (5.4:1). Primary action is yellow with black text. A `.q-hero` poster block (pink, or `.q-hero--ink` black with a pink shadow) can open a page, with one `.q-hl` yellow phrase in the headline.
 
 ## The idea: a ledger you can trust, with a warm edge
 

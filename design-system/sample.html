@@ -6,7 +6,7 @@
 <title>QWELL Impact Lab design system</title>
 <link rel="stylesheet" href="tokens.css">
 </head>
-<body class="q-app">
+<body class="q-app q-site">
 <header class="q-header">
   <div class="q-header__inner">
     <span class="q-wordmark"><span class="q-wordmark__dot" aria-hidden="true"></span>QWELL</span>
@@ -16,12 +16,15 @@
 </header>
 
 <main class="q-main">
-  <p class="q-eyebrow">Design system · sample screens</p>
-  <h1 class="q-display">Check it, approve it, then it counts.</h1>
-  <p class="q-prose q-muted">Every component here comes from <code>tokens.css</code>. The record sits beside its source, a person approves every draft, and hidden numbers say they're hidden.</p>
+  <section class="q-hero q-hero--ink">
+    <p class="q-eyebrow" style="color:var(--q-sun)">Volunteer desk · Monday</p>
+    <h1 class="q-display">Check it, approve it, <span class="q-hl">then it counts.</span></h1>
+    <p>Every record sits beside its source. A person approves every draft. Hidden numbers say they're hidden, so nobody reads them as zero.</p>
+    <div class="q-row" style="margin-top:var(--q-s5)"><a class="q-btn q-btn--primary" href="#verify">Review 1 new gift &rarr;</a></div>
+  </section>
 
   <div class="q-section-head"><span class="q-eyebrow">01</span><h2 class="q-title">Record beside its source</h2></div>
-  <section class="q-verify" aria-label="Gift record and its source">
+  <section id="verify" class="q-verify" aria-label="Gift record and its source">
     <div>
       <div class="q-card__head"><h3 class="q-title" style="font-size:1.125rem">Gift DEMO-017</h3><span class="q-flag q-flag--claude">Pulled by Claude</span></div>
       <dl class="q-fields">
