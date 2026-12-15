@@ -47,6 +47,7 @@ class Card(BaseModel):
     severity: Literal["HIGH", "MEDIUM", "LOW"]
     severity_change_reason: Optional[str]
     title: str
+    what_this_means: str
     problem: str
     why_it_matters: str
     fix: str
@@ -176,7 +177,7 @@ def fallback_card(sig, note=None):
         acts.insert(0, {"kind": "draft_message", "label": "Draft a reply" if sig["message_purpose"] == "direct_reply" else "Draft message",
                         "purpose": sig["message_purpose"], "person_ref": sig["person_refs"][0], "owner_role": sig["owner_role"]})
     return {"severity": sig["default_severity"], "severity_change_reason": None, "title": sig["title"],
-            "problem": sig["problem"], "why_it_matters": "", "fix": sig["fix"], "guidance": [note] if note else [],
+            "what_this_means": sig.get("what_this_means", ""), "problem": sig["problem"], "why_it_matters": "", "fix": sig["fix"], "guidance": [note] if note else [],
             "actions": acts, "follow_ups": [], "handled_by": "person", "confidence": "high",
             "signal_ids": [sig["signal_id"]], "source": "rules"}
 
@@ -188,7 +189,7 @@ def check_card(card, sig_by_id, people):
     if not sigs:
         return card, ["cites no known signal"]
     allowed = numbers(json.dumps(sigs)) | numbers(json.dumps([s["as_of"] for s in sigs]))
-    text = " ".join([card["title"], card["problem"], card["why_it_matters"], card["fix"]] + card["guidance"])
+    text = " ".join([card["title"], card["what_this_means"], card["problem"], card["why_it_matters"], card["fix"]] + card["guidance"])
     stray = sorted(n for n in numbers(text) if n not in allowed and n not in {"1", "2", "3", "5", "7", "15", "30"})
     if stray:
         problems.append("numbers not in the data: " + ", ".join(stray))
@@ -246,7 +247,7 @@ def brief(signals, people, today, changes):
 def rules_brief(signals):
     cards = [fallback_card(s) for s in signals]
     high = sum(c["severity"] == "HIGH" for c in cards)
-    return {"headline": f"{high} item{'s' if high != 1 else ''} need a person today. Connect Claude for a written briefing.",
+    return {"headline": f"{high} thing{'s' if high != 1 else ''} need{'' if high != 1 else 's'} someone today.",
             "cards": cards, "handled": [], "cost": None}
 
 # ---------------------------------------------------------------- ask (dig deeper)

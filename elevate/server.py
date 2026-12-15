@@ -114,7 +114,7 @@ def public_state():
         "briefing": dict(b, cards=cards) if b else None, "refreshing": STATE["refreshing"], "error": STATE["error"],
         "refreshed_at": STATE["refreshed_at"], "people": people, "claude": C.available(), "models": C.MODELS,
         "ledger": C.LEDGER, "outbox": STATE["outbox"][-10:],
-        "signals": {s["signal_id"]: {k: s[k] for k in ("detector", "default_severity", "floor", "source", "as_of", "values")} for s in STATE["signals"]},
+        "signals": {s["signal_id"]: {k: s[k] for k in ("detector", "default_severity", "floor", "source", "as_of", "values", "owner_role")} for s in STATE["signals"]},
     }
 
 
@@ -137,7 +137,7 @@ def make_draft(body):
     if prefs["do_not_contact"]:
         return {"state": "blocked", "reason": f"{ref} is on the do-not-contact list.", "allowed": []}
     if p.get("status") in ("paused", "opted_out"):
-        return {"state": "blocked", "reason": f"{person['first_name']} {p['status'].replace('_', ' ')} {purpose.replace('_', ' ')} on {p['since']}.",
+        return {"state": "blocked", "reason": f"{person['first_name']} asked QWELL on {p['since']} to stop sending {S.PURPOSE_WORDS.get(purpose, purpose)} for now.",
                 "allowed": [a for a in allowed + ["direct_reply"] if a != purpose]}
     their_words = " ".join(filter(None, [s.get("message_text_redacted") or s.get("their_words_redacted") for s in sigs])) or None
     if not their_words:

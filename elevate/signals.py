@@ -26,6 +26,40 @@ ACCESS_PATTERNS = re.compile(r"wheelchair|step-free|no stairs|seated|mobility|ac
 REMOTE_ONLY = re.compile(r"(only|just)\s+(do\s+)?(remote|online)|remote only|online only|from home only", re.I)
 
 
+STEP_WORDS = {
+    "welcome_reply": "getting a first hello from QWELL",
+    "agreement_signed": "signing the volunteer agreement",
+    "photo_permission": "saying yes or no to photos",
+    "workspace_invite": "getting the invite to QWELL's online team space",
+    "first_task_offered": "being offered a first task",
+    "first_task_done": "doing their first task",
+    "checkin": "a check-in after their first task",
+    "paused": "a pause they asked for",
+}
+PURPOSE_WORDS = {
+    "fundraising_appeals": "donation requests",
+    "program_updates": "program news and the newsletter",
+    "volunteer_asks": "volunteer requests",
+    "event_invites": "event invitations",
+    "direct_reply": "direct replies",
+}
+EXPLAIN = {
+    "unanswered_email": "Someone emailed QWELL and nobody wrote back. People who wait too long often give up and drift away.",
+    "no_first_reply": "When someone signs up to volunteer, QWELL should say hello within 2 days. These people never heard anything back.",
+    "duplicate_signup": "The same person filled in the signup form twice, so they show up as two people. That can mean two replies, or none.",
+    "wrong_queue": "This person used the volunteer form, but they really want their business to partner with QWELL. That's a job for the person who handles partners (the CRO), not volunteer placement.",
+    "language": "This person wrote in Spanish but got replies in English, so they may not have understood what to do next.",
+    "access_need": "This person told us they need a place without stairs, a seated task, or work from home. They're waiting for a task that fits.",
+    "remote_only": "This person can only help online, in short bits. Any task offered should be done from home.",
+    "placed_no_followup": "These people were offered a first task weeks ago but haven't done it, and nobody checked whether it still works for them.",
+    "agreement_unsigned": "Every volunteer signs a short agreement before starting. These people got it almost 2 weeks ago or more and haven't signed, so they can't start.",
+    "missed_automation": "After someone signs the agreement, QWELL's system should invite them to the online team space by itself. For this person it didn't, so they're stuck.",
+    "preference_change": "This person asked QWELL to stop sending one kind of message. Everyone must respect that, while other kinds of messages can still go.",
+    "goal": "QWELL's goal is that new volunteers do their first shift within a week of joining. Right now most don't, which is the big picture behind the other cards.",
+    "opportunity_due": "These volunteer tasks need someone in the next few days. People waiting for a first task could take them.",
+}
+
+
 def get(path):
     with urllib.request.urlopen(MOCK_API + path, timeout=10) as r:
         return json.load(r)
@@ -110,7 +144,7 @@ def build(raw, handled=None):
         sig = {"signal_id": sid, "detector": detector, "default_severity": severity, "floor": floor,
                "title": title, "problem": problem, "fix": fix, "owner_role": owner,
                "person_refs": refs, "values": values, "source": source,
-               "as_of": today.isoformat(), "message_purpose": purpose}
+               "as_of": today.isoformat(), "message_purpose": purpose, "what_this_means": EXPLAIN.get(detector, "")}
         if extra:
             sig.update(extra)
         signals.append(sig)
@@ -154,9 +188,9 @@ def build(raw, handled=None):
         ref = next((s["signup_id"] for s in raw["signups"] if s["email"].lower() == m["from_email"].lower()), alex_ref)
         sev = "HIGH" if days >= 5 else "MEDIUM"
         add(f"S-REPLY-{m['message_id']}", "unanswered_email", sev, None,
-            f"Email from {ref} unanswered for {days} days",
-            f"{ref} wrote on {m['received_at'][:10]} (subject: \"{m['subject']}\"). No reply is on file after {days} days.",
-            "Read it, change the plan if it asks for a change, and send a short reply.",
+            f"{ref} emailed {days} days ago and got no reply",
+            f"{ref} sent an email on {m['received_at'][:10]} called \"{m['subject']}\". It's been {days} days and nobody has written back.",
+            "Read the email, do what it asks if anything, and send a short, friendly reply today.",
             "CEO", [ref], {"days_waiting": days, "received_on": m["received_at"][:10]},
             f"/test-inbox {m['message_id']}", "direct_reply",
             {"message_id": m["message_id"], "message_subject": m["subject"],
@@ -171,16 +205,16 @@ def build(raw, handled=None):
     recent = sorted([w for w in waiting if 2 < w[1] <= 21], key=lambda w: -w[1])
     if old:
         add("S-NOREPLY-OLD", "no_first_reply", "HIGH", "MEDIUM",
-            f"{len(old)} signups waited over 3 weeks with no reply",
-            f"{len(old)} people who signed up have had no reply for 22 to {old[0][1]} days.",
-            "Send each a short, personal welcome with one first task that fits, today.",
+            f"{len(old)} new volunteers never heard back, for over 3 weeks",
+            f"{len(old)} people signed up to volunteer and have waited between 22 and {old[0][1]} days without any reply from QWELL.",
+            "Send each one a short, personal hello today, say sorry for the wait, and offer one small first task.",
             "CEO", [w[0] for w in old], {"count": len(old), "longest_wait_days": old[0][1]},
             "/org/signups status=new", "volunteer_asks")
     if recent:
         add("S-NOREPLY-NEW", "no_first_reply", "MEDIUM", None,
-            f"{len(recent)} newer signups still need a first reply",
-            f"{len(recent)} people signed up 3 to 21 days ago and have not heard back.",
-            "Reply within 2 days of signup so the 7-day first-task goal is reachable.",
+            f"{len(recent)} recent volunteers still need a hello",
+            f"{len(recent)} people signed up in the last 3 weeks and haven't heard from QWELL yet.",
+            "Send each a quick hello this week. Aim to reply within 2 days of signup from now on.",
             "CEO", [w[0] for w in recent], {"count": len(recent), "longest_wait_days": recent[0][1]},
             "/org/signups status=new", "volunteer_asks")
 
@@ -193,17 +227,17 @@ def build(raw, handled=None):
         sid = "S-DUP-" + "-".join(refs)
         if len(refs) > 1 and not any(x["signal_id"] == sid for x in signals):
             add(sid, "duplicate_signup", "MEDIUM", None, f"Same person signed up twice ({', '.join(refs)})",
-                f"{' and '.join(refs)} share a name and contact details. Two records means two replies, or none.",
-                "Merge the records, keep the earliest signup date, and send one reply that apologizes for the wait.",
+                f"{' and '.join(refs)} are the same person: same name and phone, and the email differs only in capital letters.",
+                "Combine them into one record, keep the first signup date, and send one reply that says sorry for the wait.",
                 "CEO", refs, {"records": len(refs)}, "/org/signups")
 
     # D05: a business owner in the volunteer queue.
     for s in raw["signups"]:
         if "Partner my business" in (s.get("how_to_help") or ""):
             add(f"S-BIZ-{s['signup_id']}", "wrong_queue", "MEDIUM", None,
-                f"{s['signup_id']} is a business partner lead, not a volunteer",
-                f"{s['signup_id']} ticked \"Partner my business\" on the volunteer form. It sits in the volunteer queue.",
-                "Hand it to the CRO for a partner conversation and tell the person who will contact them.",
+                f"{s['signup_id']} wants to partner a business, not volunteer",
+                f"{s['signup_id']} ticked \"Partner my business\" on the volunteer form, so the request is sitting in the wrong pile.",
+                "Pass it to the CRO (who handles business partners), and tell the person who will get in touch.",
                 "CRO", [s["signup_id"]], {}, "/org/signups", "direct_reply",
                 {"their_words_redacted": redact(s.get("interests_free_text") or s.get("notes") or "", names)})
 
@@ -216,23 +250,23 @@ def build(raw, handled=None):
         if len(words & SPANISH_WORDS) >= 3 and not done:
             add(f"S-LANG-{s['signup_id']}", "language", "MEDIUM", None,
                 f"{s['signup_id']} wrote in Spanish",
-                f"{s['signup_id']} filled in the form in Spanish. Onboarding step: {o.get('stuck_at') or 'not started'}.",
-                "Reply in Spanish (a bilingual volunteer or lead checks it) and resend the agreement.",
+                f"{s['signup_id']} filled in the signup form in Spanish. They're stuck at {STEP_WORDS.get(o.get('stuck_at'), 'the start')}.",
+                "Write back in Spanish (have a Spanish speaker check it) and send the agreement again.",
                 "CEO", [s["signup_id"]], {"stuck_for_days": o.get("stuck_for_days")}, "/org/signups", "volunteer_asks",
                 {"their_words_redacted": redact(text, names)})
         if ACCESS_PATTERNS.search(text) and not done:
             add(f"S-ACCESS-{s['signup_id']}", "access_need", "MEDIUM", None,
                 f"{s['signup_id']} needs step-free or remote work",
-                f"{s['signup_id']} asked for an accessible site or remote work and has no first task done. "
-                f"Waiting {o.get('stuck_for_days')} days at step {o.get('stuck_at')}.",
-                "Offer one remote task that fits today.",
+                f"{s['signup_id']} asked for a place without stairs or work from home, and still has no task. "
+                f"They've waited {o.get('stuck_for_days')} days at {STEP_WORDS.get(o.get('stuck_at'), 'the next step')}.",
+                "Offer them one task they can do from home, today.",
                 "CEO", [s["signup_id"]], {"stuck_for_days": o.get("stuck_for_days")}, "/org/onboarding/status", "volunteer_asks",
                 {"their_words_redacted": redact(text, names)})
         if REMOTE_ONLY.search(text) and not done and not ACCESS_PATTERNS.search(text):
             add(f"S-REMOTE-{s['signup_id']}", "remote_only", "LOW", None,
                 f"{s['signup_id']} can only help online",
-                f"{s['signup_id']} can only do short online tasks. Check that the offer they got is remote.",
-                "Offer a remote task of 15 to 30 minutes.",
+                f"{s['signup_id']} can only do short tasks online. Make sure what we offered can be done from home.",
+                "Offer a 15 to 30 minute task they can do from home.",
                 "CEO", [s["signup_id"]], {}, "/org/signups", "volunteer_asks",
                 {"their_words_redacted": redact(text, names)})
 
@@ -250,24 +284,24 @@ def build(raw, handled=None):
     if no_followup:
         no_followup.sort(key=lambda w: -w[1])
         add("S-NOFOLLOWUP", "placed_no_followup", "MEDIUM", None,
-            f"{len(no_followup)} people offered a task with no follow-up",
-            f"{len(no_followup)} people were offered a first task more than 14 days ago, haven't done it, and nobody has checked in.",
-            "Check in with each: keep the task, swap it for one that fits, or release it.",
+            f"{len(no_followup)} volunteers got a task but nobody checked on them",
+            f"{len(no_followup)} people were offered a first task over 2 weeks ago, haven't done it, and nobody has asked how it's going.",
+            "Send each a short check-in: keep the task, swap it for an easier one, or let it go with no pressure.",
             "CEO", [w[0] for w in no_followup], {"count": len(no_followup), "longest_days": no_followup[0][1]},
             "/org/onboarding/status", "volunteer_asks")
     if unsigned:
         unsigned.sort(key=lambda w: -w[1])
         add("S-UNSIGNED", "agreement_unsigned", "MEDIUM", None,
-            f"{len(unsigned)} volunteer agreements unsigned 12+ days",
-            f"{len(unsigned)} people got the volunteer agreement 12 to {unsigned[0][1]} days ago and haven't signed it.",
-            "Send one friendly reminder with the link, and offer help if the form is the problem.",
+            f"{len(unsigned)} volunteers haven't signed their agreement",
+            f"{len(unsigned)} people got the volunteer agreement between 12 and {unsigned[0][1]} days ago and haven't signed it, so they can't start.",
+            "Send one friendly reminder with the link, and offer to help if the form is confusing.",
             "CEO", [w[0] for w in unsigned], {"count": len(unsigned), "longest_days": unsigned[0][1]},
             "/org/onboarding/status", "volunteer_asks")
     if no_invite:
         add("S-NOINVITE", "missed_automation", "HIGH", None,
-            f"Workspace invite never sent to {len(no_invite)} signed volunteer(s)",
-            f"{', '.join(r for r, _ in no_invite)} signed the agreement but the automatic workspace invite never went out.",
-            "Send the invite by hand today and check why the automation skipped it.",
+            f"{len(no_invite)} volunteer never got the team-space invite",
+            f"{', '.join(r for r, _ in no_invite)} signed the volunteer agreement, but QWELL's system never sent the invite to the online team space.",
+            "Send the invite by hand today, then check why the system skipped it.",
             "CTO", [r for r, _ in no_invite], {"count": len(no_invite), "days_since_signed": max(d for _, d in no_invite)},
             "/org/onboarding/status", "volunteer_asks")
 
@@ -281,9 +315,9 @@ def build(raw, handled=None):
             if p["status"] in ("paused", "opted_out") and p["since"] and (today - _d(p["since"])).days <= 30:
                 keep = [k for k, v in prefs["purposes"].items() if v["status"] == "opted_in"]
                 add(f"S-PREF-{ref}-{purpose}", "preference_change", "MEDIUM", "MEDIUM",
-                    f"{ref} paused {purpose.replace('_', ' ')}",
-                    f"{ref} paused {purpose.replace('_', ' ')} on {p['since']}. Still wanted: {', '.join(keep) or 'nothing'}.",
-                    "Hold every message of that kind to them. Other purposes still go.",
+                    f"{ref} asked for no more {PURPOSE_WORDS.get(purpose, purpose)}",
+                    f"On {p['since']}, {ref} asked QWELL to stop sending {PURPOSE_WORDS.get(purpose, purpose)} for now. They still want: {', '.join(PURPOSE_WORDS.get(k, k) for k in keep) or 'nothing'}.",
+                    f"Don't send them {PURPOSE_WORDS.get(purpose, purpose)}. Everything else they still want can go.",
                     "CRO" if purpose == "fundraising_appeals" else "CEO", [ref],
                     {"since": p["since"]}, "/contact-preferences")
 
@@ -291,9 +325,9 @@ def build(raw, handled=None):
     g = raw.get("g04")
     if g and g["status"] in ("off_track", "at_risk"):
         add("S-GOAL-G04", "goal", "HIGH" if g["status"] == "off_track" else "MEDIUM", "MEDIUM",
-            "New volunteers aren't starting within a week",
-            f"Goal G04 is {g['status'].replace('_', ' ')}: {g['current']}% against a target of {g['target']}%. {g['status_rule'].split('.')[0]}.",
-            "Make first-task offers within 2 days of signup; the stalls in this briefing are where to start.",
+            "Most new volunteers don't start within a week",
+            f"QWELL wants at least {g['target']}% of new volunteers to do a first shift within a week. Right now it's {g['current']}%: {g['status_rule'].split('.')[0]}.",
+            "Offer every new person a first task within 2 days of signing up. Fixing the other cards on this page is how to get there.",
             g["owner_role"], [], {"current_pct": g["current"], "target_pct": g["target"]},
             f"/dashboard/goals/G04 as of {g['as_of']}")
 
@@ -301,9 +335,9 @@ def build(raw, handled=None):
     soon = [o for o in raw["opps"] if o.get("due") and 0 <= (_d(o["due"]) - today).days <= 3]
     if soon:
         add("S-OPPS-SOON", "opportunity_due", "LOW", None,
-            f"{len(soon)} volunteer openings close within 3 days",
-            f"{len(soon)} open tasks are due by {max(o['due'] for o in soon)}: " + "; ".join(f"{o['opp_id']} {o['title']}" for o in soon[:4]) + ".",
-            "Offer them to people waiting for a first task, matching time and remote needs.",
+            f"{len(soon)} volunteer tasks need someone in the next 3 days",
+            f"{len(soon)} tasks still need a volunteer by {max(o['due'] for o in soon)}: " + "; ".join(o['title'] for o in soon[:4]) + ".",
+            "Offer them to people waiting for a first task, matching their time and whether they can come in person.",
             "CEO", [], {"count": len(soon)}, "/org/opportunities", None,
             {"opportunities": [{k: o[k] for k in ("opp_id", "title", "minutes_needed", "remote_ok", "due", "skills")} for o in soon]})
 

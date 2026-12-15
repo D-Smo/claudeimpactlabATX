@@ -59,3 +59,6 @@ details.e-more summary { cursor: pointer; font-weight: 700; font-size: 14px; }
 .e-loading::after { content: "…"; animation: e-dots 1.2s steps(4) infinite; }
 @keyframes e-dots { 0% { content: ""; } 33% { content: "."; } 66% { content: ".."; } 100% { content: "..."; } }
 @media (prefers-reduced-motion: reduce) { .e-panel { transition: none; } .e-loading::after { animation: none; } }
+.e-explain { background: var(--q-pink-wash); padding: var(--q-s3) var(--q-s4); border-radius: var(--q-r1); font-size: 15px; }
+.e-explain strong, .e-fix strong { display: block; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--q-ink-muted); margin-bottom: 2px; }
+.e-card .e-ref { margin-left: 2px; }

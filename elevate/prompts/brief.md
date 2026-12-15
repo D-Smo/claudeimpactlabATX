@@ -13,7 +13,8 @@ The user message holds <today> (the scenario date), <changes_since_last_refresh>
 Return a Briefing object:
 - headline: one sentence that says how many things need Clayton today and the most urgent one.
 - cards: one per problem. Merge signals that share a cause or a person into one card and list every signal_id. For each card:
-  - title: under 10 words, says what is wrong.
+  - title: under 10 words, says what is wrong in everyday words ("Alex's email has waited 20 days for a reply").
+  - what_this_means: one or two sentences that explain the problem as if to someone on their first day at QWELL: what the check looks for and why it matters. Start from the signal's what_this_means and fit it to this card.
   - problem: at most two sentences, with the number, the period and who is affected (by reference).
   - why_it_matters: one sentence on what is lost if nobody acts.
   - fix: one instruction to a named role, with when ("General Operations Lead: reply to SU-ALEX today with a 15-minute task").
@@ -24,7 +25,7 @@ Return a Briefing object:
 - handled: up to three one-line notes on things that are fine and need nobody.
 
 <output_verbosity_spec>
-Keep the whole briefing under 700 words. Plain, warm, direct sentences. Put the most urgent card first in each lane. No markdown inside fields.
+Follow the plain-language skill: a reader who is new to QWELL and to nonprofits should understand every card without asking. Keep the whole briefing under 800 words. Plain, warm, direct sentences. Put the most urgent card first in each lane. No markdown inside fields.
 </output_verbosity_spec>
 
 ## Constraints

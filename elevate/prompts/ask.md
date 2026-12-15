@@ -17,7 +17,7 @@ Use the block that fits the content: a list of people as people, a comparison as
 follow_ups: three short questions he might ask next. suggested_action: one optional button (draft_message with purpose and person_ref, assign_owner, or none).
 
 <output_verbosity_spec>
-Under 180 words across all blocks unless he asks for more. No markdown inside fields.
+Follow the plain-language skill: explain like you would to a smart friend who has never worked at a nonprofit. Under 180 words across all blocks unless he asks for more. No markdown inside fields.
 </output_verbosity_spec>
 
 ## Constraints
