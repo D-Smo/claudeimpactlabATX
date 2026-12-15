@@ -16,7 +16,7 @@ const fmtDate = (iso) => iso ? new Date(iso.slice(0, 10) + "T12:00:00").toLocale
 const refName = (ref) => STATE?.people?.[ref]?.name;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const PURPOSE = { fundraising_appeals: "a donation request", program_updates: "program news", volunteer_asks: "a volunteer request", event_invites: "an event invitation", direct_reply: "a direct reply" };
-const ROLE = { CEO: "Clayton (Executive Director)", CRO: "Revenue & partners lead", CMO: "Marketing lead", CTO: "Tech lead" };
+const ROLE = { CEO: "Clayton", CRO: "Revenue & partners lead", CMO: "Marketing lead", CTO: "Tech lead" };
 // Plain words on the page: names beside person IDs, dates as "Nov 24". Claude itself only ever sees the IDs.
 function plain(text) {
   return esc(text)
@@ -106,35 +106,31 @@ function renderTiles() {
 }
 
 function cardHTML(c) {
-  const refs = [...new Set(c.signal_ids.flatMap((id) => (STATE.signals[id] ? [] : [])))];
-  const people = [...new Set((c.actions || []).map((a) => a.person_ref).filter(Boolean))];
   const sources = c.signal_ids.map((id) => STATE.signals[id]).filter(Boolean);
   const owners = [...new Set(sources.map((x) => x.owner_role).filter(Boolean))];
-  const changePill = c.change === "New" ? `<span class="e-pill e-pill--new">New since last check</span>` : c.change === "Escalated" ? `<span class="e-pill e-pill--up">More urgent than before</span>` : c.change === "Unchanged" ? `<span class="e-pill">Still open</span>` : "";
-  const who = c.handled_by === "claude" ? `<span class="q-flag q-flag--claude">Draft ready for you</span>` : `<span class="q-flag q-flag--person">A person decides</span>`;
-  const actions = (c.actions || []).map((a, i) => {
-    if (a.kind === "draft_message" && a.person_ref) return `<button class="q-btn q-btn--primary" data-act="draft" data-card="${c.id}" data-ref="${esc(a.person_ref)}" data-purpose="${esc(a.purpose || "direct_reply")}">${esc(a.label || "Draft message")}</button>`;
-    if (a.kind === "ask_claude") return `<button class="q-btn q-btn--dark" data-act="ask" data-card="${c.id}">✦ ${esc(a.label || "Ask Claude")}</button>`;
-    if (a.kind === "assign_owner") return `<button class="q-btn q-btn--quiet" data-act="assign" data-card="${c.id}" data-owner="${esc(a.owner_role || "")}">${esc(a.label || "Assign")}</button>`;
-    return "";
-  }).join("");
-  const hasAsk = (c.actions || []).some((a) => a.kind === "ask_claude");
+  const draftAct = (c.actions || []).find((a) => a.kind === "draft_message" && a.person_ref);
+  const primary = draftAct
+    ? `<button class="q-btn q-btn--primary" data-act="draft" data-card="${c.id}" data-ref="${esc(draftAct.person_ref)}" data-purpose="${esc(draftAct.purpose || "direct_reply")}">${esc(draftAct.label || "Draft message")}</button>`
+    : "";
+  const isNew = c.change === "New" || c.change === "Escalated";
+  // Claude's cards explain the specific case; the built-in ones lead with the facts and keep the general explanation in Details.
+  const lead = c.source === "claude" ? (c.what_this_means || c.problem) : c.problem;
+  const other = c.source === "claude" ? (c.what_this_means ? c.problem : "") : c.what_this_means;
   return `
   <article class="e-card" data-sev="${c.severity}" id="card-${c.id}">
-    <div class="e-meta">${changePill}${who}<span class="e-src">${c.source === "claude" ? "✦ Explained by Claude" : "Found by an automatic check"}${c.confidence && c.confidence !== "high" ? ` · ${esc(c.confidence)} confidence` : ""}</span></div>
-    <h3>${plain(c.title)}</h3>
-    ${c.what_this_means ? `<p class="e-explain"><strong>What this means</strong>${plain(c.what_this_means)}</p>` : ""}
-    <p>${plain(c.problem)}</p>
-    ${c.why_it_matters ? `<p class="e-why">${plain(c.why_it_matters)}</p>` : ""}
+    <h3>${isNew ? `<span class="e-pill e-pill--new">${c.change === "New" ? "New" : "More urgent"}</span> ` : ""}${plain(c.title)}</h3>
+    <p class="e-lead">${plain(lead)}</p>
     <div class="e-fix"><strong>What to do${owners.length ? " · " + esc(owners.map((o) => ROLE[o] || o).join(", ")) : ""}</strong>${plain(c.fix)}</div>
-    ${c.guidance?.length ? `<ul class="e-guidance">${c.guidance.map((g) => `<li>${plain(g)}</li>`).join("")}</ul>` : ""}
-    ${c.severity_change_reason ? `<p class="e-note">Severity: ${esc(c.severity_change_reason)}</p>` : ""}
-    <div class="e-actions">${actions}${hasAsk ? "" : `<button class="q-btn q-btn--dark" data-act="ask" data-card="${c.id}">✦ Ask Claude</button>`}
-      <button class="q-btn q-btn--quiet" data-act="done" data-card="${c.id}">Mark done</button></div>
-    ${c.follow_ups?.length ? `<div class="e-followups">${c.follow_ups.map((q) => `<button class="e-chip" data-act="ask" data-card="${c.id}" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div>` : ""}
-    <details class="e-more"><summary>Where this comes from</summary>
-      <p class="e-src">${sources.map((s) => `Data: ${esc(s.source)}, checked ${plain(s.as_of)}`).join("<br>")}</p>
-      ${people.length ? `<div class="e-refs">${people.map((r) => `<span class="e-ref" title="${esc(refName(r) || "")}">${esc(r)}${refName(r) ? " · " + esc(refName(r)) : ""}</span>`).join("")}</div>` : ""}
+    <div class="e-actions">${primary}<button class="q-btn q-btn--dark" data-act="ask" data-card="${c.id}">✦ Ask Claude</button><button class="e-link" data-act="done" data-card="${c.id}">Done</button></div>
+    <details class="e-more"><summary>Details</summary>
+      <div class="e-more__body">
+        ${other ? `<p>${plain(other)}</p>` : ""}
+        ${c.why_it_matters ? `<p class="e-why">${plain(c.why_it_matters)}</p>` : ""}
+        ${c.guidance?.length ? `<ul class="e-guidance">${c.guidance.map((g) => `<li>${plain(g)}</li>`).join("")}</ul>` : ""}
+        ${c.follow_ups?.length ? `<div class="e-followups">${c.follow_ups.map((q) => `<button class="e-chip" data-act="ask" data-card="${c.id}" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div>` : ""}
+        ${c.severity_change_reason ? `<p class="e-note">${esc(c.severity_change_reason)}</p>` : ""}
+        <p class="e-src">${c.source === "claude" ? "✦ Written by Claude, checked by code" : "Built-in check"} · ${sources.map((x) => `${esc(x.source)}, ${plain(x.as_of)}`).join("; ")}</p>
+      </div>
     </details>
   </article>`;
 }

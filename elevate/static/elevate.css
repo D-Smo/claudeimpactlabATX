@@ -79,3 +79,8 @@ details.e-more summary { cursor: pointer; font-weight: 700; font-size: 14px; }
 .q-btn.is-busy::before { content: ""; display: inline-block; width: 14px; height: 14px; margin-right: 8px; border-radius: 50%; border: 2px solid currentColor; border-top-color: transparent; animation: e-spin .8s linear infinite; vertical-align: -2px; }
 .e-loading-row { display: flex; align-items: center; gap: var(--q-s3); color: var(--q-ink-muted); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .e-spinner, .e-skel span, .q-btn.is-busy::before { animation: none; } }
+
+.e-lead { font-size: 16px; }
+.e-link { font: inherit; font-weight: 700; font-size: 15px; background: none; border: 0; color: var(--q-ink-muted); text-decoration: underline; cursor: pointer; padding: 0 var(--q-s2); min-height: 40px; }
+.e-more__body { display: grid; gap: var(--q-s3); margin-top: var(--q-s3); }
+.e-card h3 .e-pill { vertical-align: 2px; }
