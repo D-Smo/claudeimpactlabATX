@@ -54,12 +54,20 @@ def refresh(force=False):
         changes = {"new": sorted(s["signal_id"] for s in sigs if s["signal_id"] not in prev_ids),
                    "resolved": sorted(prev_ids - {s["signal_id"] for s in sigs})}
         brief = None
+        if C.available() and STATE["briefing"] is None:
+            # Show the rule cards right away while Claude writes the briefing.
+            quick = C.rules_brief(sigs)
+            quick["mode"] = "rules"
+            for c in quick["cards"]:
+                c["id"], c["change"] = card_id(c), "First look"
+            quick["resolved"] = []
+            STATE["briefing"] = quick
         if C.available():
             try:
                 brief = C.brief(sigs, people, STATE["today"], changes)
                 brief["mode"] = "claude"
             except Exception as e:
-                STATE["error"] = f"Claude briefing failed, showing rule cards: {e}"
+                STATE["error"] = "Claude's briefing didn't come through this time, so these are the built-in cards. Press Refresh to try again. (" + str(e).splitlines()[0][:160] + ")"
                 traceback.print_exc()
         if brief is None:
             brief = C.rules_brief(sigs)
@@ -149,7 +157,7 @@ def make_draft(body):
     if purpose == "volunteer_asks" or "availability" in (their_words or "") or "minutes" in (their_words or ""):
         tasks = [{k: o[k] for k in ("opp_id", "title", "minutes_needed", "remote_ok", "skills")} for o in S.get("/org/opportunities?status=open")][:12]
     if C.available():
-        d = C.draft(card, sigs, ref, purpose, {"their_words": their_words, "tasks": tasks})
+        d = C.draft(card, sigs, ref, purpose, {"their_words": their_words, "tasks": tasks, "ask_claude_said": body.get("context")})
         d["by"] = "claude"
     else:
         d = {"subject": "A quick note from QWELL", "body": "Hi {first_name},\n\n" + card["fix"] + "\n\nThe QWELL team",

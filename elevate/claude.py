@@ -344,7 +344,8 @@ OPT_OUT = {
 
 def draft(card, card_signals, person_ref, purpose, context):
     payload = {"purpose": purpose, "channel": "email", "person_ref": person_ref, "card": {k: card.get(k) for k in ("title", "problem", "fix")},
-               "their_words_redacted": context.get("their_words"), "open_tasks": context.get("tasks")}
+               "their_words_redacted": context.get("their_words"), "open_tasks": context.get("tasks"),
+               "what_ask_claude_recommended": context.get("ask_claude_said")}
     resp, cost = call("draft", [{"role": "user", "content": f"<request>\n{json.dumps(payload, indent=1)}\n</request>"}], Draft, max_tokens=8000)
     if resp.stop_reason == "refusal" or resp.parsed_output is None:
         raise RuntimeError(f"Claude didn't return a draft (stop_reason {resp.stop_reason})")

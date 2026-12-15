@@ -2,7 +2,8 @@
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let STATE = null;
-let PANEL = null; // { card, history: [{q, a}] }
+let PANEL = null;
+let WAS_BUSY = false; // { card, history: [{q, a}] }
 
 const toast = (t) => { const el = $("#toast"); el.textContent = t; el.classList.add("is-on"); setTimeout(() => el.classList.remove("is-on"), 2400); };
 const api = async (path, body) => {
@@ -28,22 +29,33 @@ async function load() {
   try { STATE = await api("/api/state"); } catch (e) { return; }
   render();
   if (STATE.refreshing || !STATE.briefing) setTimeout(load, 1500);
+  else if (WAS_BUSY) toast(STATE.briefing.mode === "claude" ? "Briefing updated by Claude" : "Briefing updated");
+  WAS_BUSY = STATE.refreshing || !STATE.briefing;
 }
 
 function render() {
   const s = STATE, b = s.briefing;
   $("#today").textContent = s.today ? `Today · ${fmtDate(s.today)}` : "Today";
-  $("#headline").textContent = s.refreshing && !b ? "Reading today's data…" : (b?.headline || "Nothing loaded yet.");
+  $("#headline").textContent = !b ? (s.error ? "Couldn't load today's data." : "Reading today's data…") : b.headline;
   const mode = !b ? "" : b.mode === "claude"
     ? `✦ Written by Claude from ${Object.keys(s.signals).length} checks on QWELL's data, then checked by code. A person decides every step.`
     : `${Object.keys(s.signals).length} automatic checks on QWELL's volunteer data found these. ${s.claude ? "" : "Claude is off, so the cards use plain built-in wording. Set ANTHROPIC_API_KEY to turn on Claude's briefing, Ask Claude and drafts."}`;
   $("#mode").textContent = (s.refreshing ? "Refreshing… " : "") + mode;
   const err = $("#error"); err.hidden = !s.error; err.textContent = s.error || "";
   renderJumps(); renderHandoffs(); renderTiles();
+  const busy = s.refreshing || (!b && !s.error);
+  $("#loadbar").hidden = !busy;
+  $("#loadbar-text").textContent = s.claude
+    ? (b ? "Updating: Claude is rereading today's data. The cards below are from the last check." : "Claude is reading today's data and writing the briefing. This takes about a minute.")
+    : "Reading today's data";
+  const skel = `<div class="e-skel" aria-hidden="true"><span></span><span></span><span></span><span></span></div>`;
   for (const sev of ["HIGH", "MEDIUM", "LOW"]) {
     const cards = (b?.cards || []).filter((c) => c.severity === sev && !c.hidden);
-    $(`#n-${sev}`).textContent = cards.length;
-    $(`#lane-${sev}`).innerHTML = cards.length ? cards.map(cardHTML).join("") : `<p class="e-empty">Nothing here today.</p>`;
+    $(`#n-${sev}`).textContent = b ? `${cards.length} item${cards.length === 1 ? "" : "s"}` : "";
+    const lane = $(`#lane-${sev}`);
+    lane.classList.toggle("is-stale", !!(b && s.refreshing));
+    lane.innerHTML = !b ? skel.repeat(sev === "HIGH" ? 3 : sev === "MEDIUM" ? 2 : 1)
+      : cards.length ? cards.map(cardHTML).join("") : `<p class="e-empty">Nothing here today.</p>`;
   }
   const handled = b?.handled || [];
   $("#handled").hidden = !handled.length;
@@ -146,13 +158,15 @@ async function ask(cardId, question) {
   if (!STATE.claude) { $("#panel-body").innerHTML = `<p class="e-error">Claude isn't connected. Set ANTHROPIC_API_KEY in the terminal and restart the dash.</p>`; return; }
   if (!question) { $("#ask-input").focus(); if (!PANEL.history.length) $("#panel-body").innerHTML = suggestHTML(card); return; }
   const body = $("#panel-body");
-  body.insertAdjacentHTML("beforeend", `<div class="e-q">${esc(question)}</div><div class="e-loading" id="thinking">Claude is reading the data</div>`);
+  body.insertAdjacentHTML("beforeend", `<div class="e-q">${esc(question)}</div><div class="e-loading-row" id="thinking"><span class="e-spinner e-spinner--ink"></span>Claude is looking this up. This can take 10 to 30 seconds.</div>`);
+  const askBtn = $("#ask-form button"); askBtn.classList.add("is-busy"); $("#ask-input").disabled = true;
   body.scrollTop = body.scrollHeight;
   try {
     const res = await api("/api/ask", { card_id: cardId, question, history: PANEL.history });
     PANEL.history.push({ q: question, a: res.answer });
     $("#thinking").outerHTML = answerHTML(res, cardId);
   } catch (e) { $("#thinking").outerHTML = `<p class="e-error">${esc(e.message)}</p>`; }
+  askBtn.classList.remove("is-busy"); $("#ask-input").disabled = false;
   body.scrollTop = body.scrollHeight;
   refreshFoot();
 }
@@ -181,11 +195,14 @@ function answerHTML(res, cardId) {
 
 async function draft(cardId, ref, purpose) {
   const card = findCard(cardId);
+  const keep = PANEL && PANEL.card.id === cardId ? PANEL.history : [];
   openPanel(card, "Draft for your review");
+  PANEL.history = keep;
   $("#ask-form").hidden = true;
-  $("#panel-body").innerHTML = `<div class="e-loading">${STATE.claude ? "Claude is drafting" : "Preparing a template"}</div>`;
+  $("#panel-body").innerHTML = `<div class="e-loading-row"><span class="e-spinner e-spinner--ink"></span>${STATE.claude ? "Claude is writing a draft. This takes a few seconds." : "Preparing a template"}</div>`;
   try {
-    const d = await api("/api/draft", { card_id: cardId, person_ref: ref, purpose });
+    const last = PANEL?.history?.length ? PANEL.history[PANEL.history.length - 1].a.blocks.map((b) => [b.text, ...(b.rows || []).map((r) => r.join(" | ")), ...(b.people || []).map((x) => x.person_ref + ": " + x.note), ...(b.steps || [])].filter(Boolean).join("\n")).join("\n") : null;
+    const d = await api("/api/draft", { card_id: cardId, person_ref: ref, purpose, context: last });
     $("#panel-body").innerHTML = draftHTML(d);
     PANEL.draft = d;
   } catch (e) { $("#panel-body").innerHTML = `<p class="e-error">${esc(e.message)}</p>`; }
@@ -222,8 +239,11 @@ async function approveDraft() {
 async function refreshFoot() { try { STATE = await api("/api/state"); render(); } catch (e) {} }
 
 // ------------------------------------------------------------------ events
+const busyBtn = (btn, label) => { if (!btn || !btn.classList.contains("q-btn")) return () => {}; const old = btn.textContent; btn.classList.add("is-busy"); btn.textContent = label; return () => { btn.classList.remove("is-busy"); btn.textContent = old; }; };
 document.addEventListener("click", async (ev) => {
   const t = ev.target.closest("[data-act]"); if (!t) return;
+  if (t.dataset.act === "approve") { const done = busyBtn(t, "Recording"); await approveDraft(); return done(); }
+  if (t.dataset.act === "done") { busyBtn(t, "Marking"); }
   const { act, card, q, ref, purpose, owner } = t.dataset;
   if (act === "ask") return ask(card, q);
   if (act === "draft") { if (PANEL) PANEL.lastRef = ref; else setTimeout(() => PANEL && (PANEL.lastRef = ref)); return draft(card, ref, purpose).then(() => PANEL && (PANEL.lastRef = ref)); }
@@ -234,12 +254,12 @@ document.addEventListener("click", async (ev) => {
 $("#ask-form").addEventListener("submit", (e) => { e.preventDefault(); const q = $("#ask-input").value.trim(); if (q && PANEL) { $("#ask-input").value = ""; ask(PANEL.card.id, q); } });
 $("#panel-close").onclick = closePanel; $("#scrim").onclick = closePanel;
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePanel(); });
-$("#refresh").onclick = async () => { await api("/api/refresh", { force: true }); toast("Refreshing from the latest data"); setTimeout(load, 600); };
+$("#refresh").onclick = async () => { await api("/api/refresh", { force: true }); STATE.refreshing = true; render(); setTimeout(load, 600); };
 $("#jump").onchange = async (e) => {
   const v = e.target.value; if (!v) return;
   try {
     await api("/api/clock", v === "__reset" ? { reset: true } : { to: v });
-    toast(v === "__reset" ? "Back to November 2" : "Clock moved. Refreshing the briefing");
+    STATE.refreshing = true; render();
     setTimeout(load, 800);
   } catch (err) { toast(err.message); }
 };
