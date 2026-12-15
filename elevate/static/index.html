@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QWELL elevation dash</title>
+  <link rel="stylesheet" href="/design-system/tokens.css">
+  <link rel="stylesheet" href="/static/elevate.css">
+</head>
+<body class="q-app q-site">
+  <header class="q-header">
+    <div class="q-header__inner">
+      <span class="q-wordmark"><img class="q-wordmark__logo" src="/design-system/logo/qwell-mark.png" alt="">QWELL</span>
+      <span class="q-header__role">Elevation dash · for Clayton</span>
+      <span class="q-fictional">Fictional data</span>
+      <span class="e-spacer"></span>
+      <label class="e-clock">
+        <span class="q-eyebrow">Scenario day</span>
+        <select id="jump" class="q-input" aria-label="Jump the scenario clock"></select>
+      </label>
+      <button class="q-btn q-btn--quiet" id="refresh" type="button">Refresh</button>
+    </div>
+  </header>
+
+  <main class="q-main q-stack">
+    <section class="e-hero">
+      <p class="q-eyebrow" id="today">Today</p>
+      <h1 class="q-display" id="headline">Reading today's data…</h1>
+      <p class="e-sub" id="mode"></p>
+      <div id="error" class="e-error" hidden></div>
+    </section>
+
+    <div id="handoffs"></div>
+
+    <section aria-label="Volunteer counts" class="q-tiles" id="tiles"></section>
+
+    <section class="e-lanes" aria-label="Priorities">
+      <div class="e-lane" data-sev="HIGH">
+        <div class="e-lane__head"><span class="q-flag q-flag--stop">HIGH</span><h2 class="q-title">Do today</h2><span class="e-count" id="n-HIGH"></span></div>
+        <div class="e-cards" id="lane-HIGH"></div>
+      </div>
+      <div class="e-lane" data-sev="MEDIUM">
+        <div class="e-lane__head"><span class="q-flag q-flag--warn">MEDIUM</span><h2 class="q-title">This week</h2><span class="e-count" id="n-MEDIUM"></span></div>
+        <div class="e-cards" id="lane-MEDIUM"></div>
+      </div>
+      <div class="e-lane" data-sev="LOW">
+        <div class="e-lane__head"><span class="q-flag q-flag--ok">LOW</span><h2 class="q-title">Keep an eye on</h2><span class="e-count" id="n-LOW"></span></div>
+        <div class="e-cards" id="lane-LOW"></div>
+      </div>
+    </section>
+
+    <section class="q-digest" id="handled" hidden>
+      <h3><span class="q-flag q-flag--claude">Handled, for your info</span></h3>
+      <ol id="handled-list"></ol>
+    </section>
+
+    <section id="outbox" hidden>
+      <div class="q-section-head"><span class="q-eyebrow">Outbox</span><h2 class="q-title">Approved today, recorded and not sent</h2></div>
+      <div class="q-table-wrap"><table class="q-table"><thead><tr><th>To</th><th>Purpose</th><th>Subject</th><th>Status</th></tr></thead><tbody id="outbox-rows"></tbody></table></div>
+    </section>
+
+    <footer class="e-foot" id="foot"></footer>
+  </main>
+
+  <!-- Ask Claude / draft side panel -->
+  <aside class="e-panel" id="panel" aria-hidden="true" aria-labelledby="panel-title">
+    <div class="e-panel__head">
+      <div><p class="q-eyebrow" id="panel-kicker">Ask Claude</p><h2 class="q-title" id="panel-title"></h2></div>
+      <button class="q-btn q-btn--quiet" id="panel-close" type="button" aria-label="Close panel">Close</button>
+    </div>
+    <div class="e-panel__body" id="panel-body"></div>
+    <form class="e-ask" id="ask-form">
+      <label for="ask-input" class="q-eyebrow">Your question</label>
+      <div class="q-row"><input id="ask-input" class="q-input" autocomplete="off" placeholder="Ask about this item"><button class="q-btn q-btn--dark" type="submit">Ask</button></div>
+    </form>
+  </aside>
+  <div class="e-scrim" id="scrim" hidden></div>
+  <div class="q-toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
