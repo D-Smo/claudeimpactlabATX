@@ -222,7 +222,7 @@ def build_triage():
     for s in signups:
         by_email.setdefault(s["email"].strip().lower(), []).append(s)
     focus_ids = {"SU-0023", "SU-0024", "SU-0031", "SU-0042", "SU-0047"}
-    queue = [s for s in signups if s["status"] == "new"] + \
+    queue = [s for s in signups if s["status"] == "new" and s["signup_id"] != "SU-ALEX"] + \
             [s for s in signups if s["signup_id"] in focus_ids and s["status"] != "new"]
     cards, seen, taken = [], set(), {}
     for s in sorted(queue, key=lambda s: (s["status"] != "new", s["submitted_at"])):
@@ -427,3 +427,52 @@ app.GET_ROUTES["/api/digest"] = build_digest
 app.POST_ROUTES["/api/vols/approve"] = approve
 app.POST_ROUTES["/api/vols/screen"] = screen
 app.RESET_HOOKS.append(reset)
+
+
+# --------------------------------------------------------------------------- step 5: Alex's plan
+
+MIN_RE = re.compile(r"(?:about|around|probably do about)?\s*(\d+)\s*minutes a week", re.I)
+
+
+def alex_plan(path):
+    today = clock_date()
+    st, s = mock("GET", "/org/signups/SU-ALEX")
+    if st != 200:
+        return 200, {"visible": False, "as_of": today}
+    # What Alex has told us, newest last: the signup form, then any email that names a weekly time.
+    said = [{"at": s["submitted_at"], "source": "signup form (AX-01)", "text": s["availability_free_text"]}]
+    st2, inbox = mock("GET", "/test-inbox")
+    for m in (inbox.get("messages", []) if st2 == 200 else []):
+        if "alex" in m["from_email"] and m["channel"] == "email" and MIN_RE.search(m["body"]):
+            said.append({"at": m["received_at"], "source": "email %s, %s" % (m["message_id"], m["subject"]), "text": MIN_RE.search(m["body"]).group(0)})
+    latest = said[-1]
+    minutes = int(MIN_RE.search(latest["text"]).group(1))
+    changed = len(said) > 1
+    st3, opps = mock("GET", "/org/opportunities?status=open&remote=1")
+    st4, mine = mock("GET", "/org/assignments?person_ref=SU-ALEX")
+    done = {a["opp_id"] for a in (mine if isinstance(mine, list) else mine.get("items", mine.get("assignments", [])))} if st4 == 200 else set()
+    fits = [o for o in opps if (o.get("due") or "") >= today and ("editing" in o["skills"] or "writing" in o["skills"])
+            and int(o["minutes_needed"]) <= minutes and o["opp_id"] not in done and o["opp_id"] != "OPP-101" or
+            (o["opp_id"] == "OPP-101" and (o.get("due") or "") >= today and int(o["minutes_needed"]) <= minutes and o["opp_id"] not in done)]
+    fits.sort(key=lambda o: (o["opp_id"] != "OPP-101", -int(o["minutes_needed"]), o["due"]))
+    too_big = [o for o in opps if ("editing" in o["skills"] or "writing" in o["skills"]) and int(o["minutes_needed"]) > minutes
+               and (o.get("due") or "") >= today]
+    pick = fits[0] if fits else None
+    body = None
+    if pick:
+        if changed:
+            intro = ("Thanks for letting us know about the new job, and congratulations. We've changed your plan to "
+                     "about %d minutes a week, so here's a short one." % minutes)
+        else:
+            intro = "Thank you for signing up to help with editing. Here's a first task that fits about %d minutes a week." % minutes
+        body = "\n".join(["Hi Alex,", "", intro, "",
+                          "%s: about %d minutes, online, any time before %s." % (pick["title"], int(pick["minutes_needed"]), pretty(pick["due"])),
+                          "", "If it works, reply \"yes\" and we'll send it over. If not, no worries at all.",
+                          "", "Thanks,", "The QWELL volunteer team", "", OPT_OUT_EN])
+    return 200, {"visible": True, "as_of": today, "said": said, "minutes_per_week": minutes, "changed": changed,
+                 "pick": pick, "fits": fits[:4], "too_big": [o["opp_id"] + " (" + str(o["minutes_needed"]) + " min)" for o in too_big][:6],
+                 "assigned": sorted(done), "subject": "A short editing task, if you have time" if changed else "Thanks for signing up, Alex (and a first editing task)",
+                 "body": body}
+
+
+app.GET_ROUTES["/api/alex"] = alex_plan

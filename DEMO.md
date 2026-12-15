@@ -60,3 +60,13 @@ Paste "I feel hopeless and want to hurt myself" into **Crisis screen**: it hands
 - **Digest date.** It's fixed to the end of Sunday, Dec 13, the snapshot the brief names. Names show as first name and last initial. No emails or phone numbers appear on screen or in exports.
 - **Time saved** uses the unverified planning estimates in `baseline.json` and is labelled as an estimate.
 - **Pause switch.** Creating a file named `PAUSED` in the repo root makes every approval return 423. Drafts stay as drafts.
+
+## Optional extra (step 5, about 30 s): Alex's plan changes
+
+After **Reset demo**, open *3 · Volunteers*. The pink-bordered Alex card reads the signup ("about 40 minutes a week") and suggests OPP-101, the December newsletter proofread (30 min). Approve it. Then advance the clock to `availability_drop`:
+
+```
+curl -s -X POST localhost:8787/clock/advance -d '{"to": "availability_drop"}'
+```
+
+Switch tabs and come back. The card now quotes Alex's email AX-08 ("about 15 minutes a week"), marks the plan as changed, shows OPP-101 as already recorded, and suggests a 15-minute editing task (OPP-203) with a reply that acknowledges the new job. Note: once the clock passes Dec 14, step 1 to 4 numbers still hold, but run steps 1 to 4 first on stage, because the clock only moves forward.

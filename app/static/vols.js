@@ -4,6 +4,7 @@ window.loadVols = async function(){
   const d = await api("/api/vols");
   if(d.__err) return;
   VOLS = d;
+  const A = await api("/api/alex");
   const need = d.cards.filter(c => c.status === "new").length;
   const approved = d.cards.filter(c => c.decision).length;
   const rec = (d.outbox.items || d.outbox.recorded || []).length, sup = (d.outbox.suppressed || []).length;
@@ -16,6 +17,7 @@ window.loadVols = async function(){
       <div class="stat"><b>${approved}</b><span>Approved by a person this session</span></div>
       <div class="stat"><b>${rec} / ${sup}</b><span>Outbox recorded / suppressed</span></div>
     </div>
+    ${alexCard(A)}
     <div class="card"><div class="row" style="justify-content:space-between">
       <div><h2 style="margin:0">Crisis screen</h2><div class="note">Every signup is screened. Paste any incoming message to test it. The desk never counsels anyone.</div></div>
       <span class="cost">Model calls this run: 0 · tokens 0 · $0.00</span></div>
@@ -110,4 +112,26 @@ window.loadDigest = async function(){
     <h2>Done at the desk this session</h2>${d.desk_this_session.length ? li(d.desk_this_session.map(x => `${x.ref}: ${x.action}${x.opp_id ? " · " + x.opp_id : ""}${x.to ? " to " + x.to : ""}`)) : `<p class="note">Nothing approved yet.</p>`}
     <p class="note">Time saved is an estimate, not a measurement: ${d.estimates.minutes_per_signup_by_hand} min per signup by hand and ${d.estimates.leadership_minutes_per_10_signups} leadership minutes per 10 signups are unverified planning guesses from baseline.json.</p>
   </div>`;
+};
+
+function alexCard(A){
+  if(!A || !A.visible) return "";
+  const said = A.said.map(x => `<li><b>${esc(x.at.slice(0,10))}</b> · ${esc(x.source)}: "${esc(x.text)}"</li>`).join("");
+  return `<div class="card" style="border:2px solid var(--pink)" id="card-SU-ALEX">
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0">Alex R. (they/them) · SU-ALEX · the plan follows what Alex said</h2>
+      <span class="chip ${A.changed ? "dup" : "ok"}">${A.minutes_per_week} min a week${A.changed ? " · changed" : ""}</span></div>
+    <ul class="note" style="margin:8px 0">${said}</ul>
+    ${A.changed ? `<div class="warn">Alex's time dropped from 40 to about ${A.minutes_per_week} minutes a week, so the desk only suggests editing tasks of ${A.minutes_per_week} minutes or less.</div>` : ""}
+    ${A.assigned.length ? `<div class="good">Already recorded for Alex: ${A.assigned.map(esc).join(", ")}</div>` : ""}
+    ${A.pick ? `<div class="good"><b>Suggested:</b> ${esc(A.pick.opp_id)} · ${esc(A.pick.title)} (${A.pick.minutes_needed} min, online, due ${esc(A.pick.due)}). Fits: editing, and within ${A.minutes_per_week} minutes a week.</div>
+      <input id="subj-SU-ALEX" value="${esc(A.subject)}" style="margin:8px 0 6px"><textarea id="body-SU-ALEX" style="min-height:200px">${esc(A.body)}</textarea>
+      <div class="row" style="margin-top:8px"><button class="btn pink" onclick="approveAlex('${esc(A.pick.opp_id)}')">Approve: record task + put in outbox</button>
+      <span class="note">Volunteer asks are opted in. Fundraising appeals have nothing to do with this message.</span></div>`
+      : `<div class="warn">No open editing task fits ${A.minutes_per_week} minutes right now. Nothing is drafted, and a person decides.</div>`}
+  </div>`;
+}
+window.approveAlex = async function(opp){
+  const r = await api("/api/vols/approve", {person_ref:"SU-ALEX", ids:["SU-ALEX"], opp_id:opp, channel:"email", subject:$("#subj-SU-ALEX").value, body:$("#body-SU-ALEX").value});
+  if(!r.__err) toast("Recorded " + ((r.decision.outbox||{}).id||"") + " for Alex");
+  loadVols();
 };

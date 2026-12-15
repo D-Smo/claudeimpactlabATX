@@ -5,7 +5,7 @@
 - Team name: _(fill in)_
 - Team members: D-Smo
 - Track: Modern Organization Operations
-- How far you got: the full minimum demo (gift notice to verified record, CSV export with thank-you, duplicate hold), plus volunteer triage with approvable replies and first tasks, the test-inbox gift flow with Alex's duplicate, and the Executive Director's digest.
+- How far you got: the full minimum demo, plus Alex's first task and the plan change after email AX-08 (15 minutes a week), (gift notice to verified record, CSV export with thank-you, duplicate hold), plus volunteer triage with approvable replies and first tasks, the test-inbox gift flow with Alex's duplicate, and the Executive Director's digest.
 - The QWELL user named in the brief: the General Operations Lead (daily use) and the Executive Director, Clayton Gibson (the digest).
 
 **Summary.** The QWELL Ops Desk is a small local web app. A volunteer pastes a gift notice, or pulls notices from the GREATER test inbox, and checks the extracted record beside the original text. On approval, the desk adds a short thank-you to a CSV export, and repeat notices are held instead of counted twice. For volunteers, it puts the unanswered signups first. For each one it drafts a reply with a first task that fits the person's own words about skills, time and access, and it checks consent first. A person approves each reply, and the approved task is recorded in GREATER's assignments. The Executive Director gets one page with the pipeline counts, the quiet stalls and each decision that needs a person, with an owner.
