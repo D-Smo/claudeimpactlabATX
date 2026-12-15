@@ -24,7 +24,7 @@ Dec 10, 2026. Juniper Circle gave $250 for volunteer training. Gift reference DE
 
 Press **Read notice**. "The desk pulled out date, donor, amount, the donor's stated purpose and the reference, and it highlights them in the original so a volunteer can check the amount and wording." Press **Approve record**. "Approved, and here's a short thank-you in QWELL's voice, editable, with an opt-out line. The purpose stays in the record." Paste the same notice again and press **Read notice**. "Held as a possible duplicate: same reference. The total is still $250 and there's still one thank-you." Press **Export approved CSV** and open it: one row, $250.
 
-**0:45 · Step 2, the test inbox (20 s).** Press **Jump to Dec 14**, then **Pull notices from GREATER test inbox**. "Two platform notices for Alex Reyes. Each is matched against the ActBlue export, and the Dec 1 gift, DEMO-AX-1201, appears there twice. The second line is held for review." Point at the amber note: "Alex paused fundraising appeals on Dec 8 and still wants program updates, so a plain thank-you is fine and no appeal is drafted." Approve the two records: total $50.
+**0:45 · Step 2, the test inbox (20 s).** Press **Jump to Dec 14**, then **Pull notices from GREATER test inbox**. "Two platform notices for Alex Reyes. Each is matched against the ActBlue export, and the Dec 1 gift, DEMO-AX-1201, appears there twice. The second line is held for review." Point at the amber note: "Alex paused fundraising appeals on Dec 8 and still wants program updates, so a plain thank-you is fine and no appeal is drafted." Approve the two records: the export total goes from $250 to $300 ($250 Juniper Circle + $50 from Alex, two $25 gifts), with one line still held.
 
 **1:05 · Step 3, volunteer triage (35 s).** Open *3 · Volunteers*. "14 signups never got a reply. They come first, oldest first." Scroll through:
 - Dana (SU-0009 + SU-0038): same person, emails differ by case, one reply that apologizes for the wait. Press **Approve**: the task goes to `POST /org/assignments`, the message to `POST /outbox` (toast shows `OB-0001`).
@@ -43,7 +43,7 @@ Paste "I feel hopeless and want to hurt myself" into **Crisis screen**: it hands
 ## Checks done before stage
 
 - Export after step 1: one row, total $250.00, one thank-you draft.
-- After step 2: Alex's records total $50.00, one held duplicate line (receipt AB44484415).
+- After step 2: export total $300.00, Alex's records $50.00, one held duplicate line (receipt AB44484415).
 - Digest counts equal `GET /org/activation?as_of=2026-12-13` (they're read from it).
 - `POST /org/assignments` for SU-0023 is refused by the API (`person_paused`), and the desk shows that.
 

@@ -29,7 +29,7 @@
   ```
 - Where settings live: message templates and the opt-out lines are in `app/app.py` (`thank_you`, `OPT_OUT_LINE`) and `app/volunteers.py` (`draft_en`, `draft_es`, `OPT_OUT_EN/ES`). Task-matching keywords are in `SKILL_WORDS` and `INTEREST_PROGRAMS`, and the crisis words are in `CRISIS_RE`. Leads may change the wording and keywords. Leave the opt-out lines and the crisis hand-off in place.
 - How long setup takes: about 5 minutes.
-- Fictional test cases: follow `DEMO.md`. A passing run shows an export total of $250.00 with one thank-you after step 1, $50.00 for Alex after step 2 with one held line, outbox IDs `OB-000n` on approval with SU-0023 refused, and digest counts of 14 / 2 / 65 / 1 / 2.
+- Fictional test cases: follow `DEMO.md`. A passing run shows an export total of $250.00 with one thank-you after step 1, an export total of $300.00 after step 2 ($50.00 of it from Alex) with one held line, outbox IDs `OB-000n` on approval with SU-0023 refused, and digest counts of 14 / 2 / 65 / 1 / 2.
 - **How to pause it:** create an empty file named `PAUSED` in the repo root. Every approval then returns "paused", and drafts stay drafts, so nothing reaches the outbox or assignments. Delete the file to resume. Already-approved items show as approved, and the API refuses a repeated assignment (409), so nothing goes twice.
 
 ## 4. What it costs after the free credits
