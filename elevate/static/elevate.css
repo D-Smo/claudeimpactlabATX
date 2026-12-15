@@ -84,3 +84,4 @@ details.e-more summary { cursor: pointer; font-weight: 700; font-size: 14px; }
 .e-link { font: inherit; font-weight: 700; font-size: 15px; background: none; border: 0; color: var(--q-ink-muted); text-decoration: underline; cursor: pointer; padding: 0 var(--q-s2); min-height: 40px; }
 .e-more__body { display: grid; gap: var(--q-s3); margin-top: var(--q-s3); }
 .e-card h3 .e-pill { vertical-align: 2px; }
+.e-loadbar[hidden] { display: none; }
