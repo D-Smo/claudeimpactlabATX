@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QWELL Ops Desk · Fictional data</title>
+<style>
+  :root{--ink:#24212B;--muted:rgba(36,33,43,.72);--pink:#E44B7E;--white:#fff;--quiet:#F5F1EC;--track:#E6E0D9;
+        --lav:#D1C4EB;--rose:#E7C2D8;--blush:#FABFC5;--peach:#FFD6B6;--ok:#2f7a55;--warn:#a5551b}
+  *{box-sizing:border-box}
+  body{margin:0;font:500 16px/24px "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);
+       background:#F5F1EC linear-gradient(180deg,#FAC1AC 0%,#FFDC94 30%,#FAC1AC 65%,#D5AFE2 100%) fixed;min-height:100vh}
+  header{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--track)}
+  .bar{max-width:1240px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .brand{font-weight:800;font-size:20px;line-height:28px;letter-spacing:.02em}
+  .brand small{display:block;font-size:13px;line-height:16px;font-weight:600;color:var(--muted);letter-spacing:0}
+  .fict{background:var(--ink);color:#fff;font-weight:800;font-size:13px;padding:4px 12px;border-radius:999px;letter-spacing:.04em;text-transform:uppercase}
+  .fict i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--pink);margin-right:6px}
+  nav{display:flex;gap:6px;margin-left:auto}
+  nav button{border:0;background:var(--quiet);color:var(--ink);font-weight:700;font-size:15px;line-height:20px;font-family:inherit;padding:8px 16px;border-radius:999px;cursor:pointer}
+  nav button.on{background:var(--ink);color:#fff}
+  nav button b{color:var(--pink)}
+  .clock{font-size:13px;font-weight:600;color:var(--muted);display:flex;gap:8px;align-items:center}
+  .clock code{background:var(--quiet);padding:2px 8px;border-radius:8px;color:var(--ink);font-weight:700}
+  main{max-width:1240px;margin:0 auto;padding:24px}
+  h1{font-size:32px;line-height:40px;font-weight:800;margin:0 0 4px}
+  h2{font-size:20px;line-height:28px;font-weight:800;margin:0 0 8px}
+  h3{font-size:16px;line-height:20px;font-weight:800;margin:0 0 6px}
+  .lede{color:var(--muted);margin:0 0 20px;max-width:820px}
+  .card{background:#fff;border-radius:16px;padding:20px;box-shadow:0 1px 0 rgba(36,33,43,.06),0 8px 24px rgba(36,33,43,.06);margin-bottom:16px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:900px){.grid2{grid-template-columns:1fr}}
+  textarea,input,select{font-weight:500;font-size:15px;line-height:22px;font-family:inherit;color:var(--ink);background:var(--quiet);border:1px solid var(--track);border-radius:12px;padding:8px 12px;width:100%}
+  textarea{min-height:96px;resize:vertical}
+  .btn{border:0;border-radius:999px;padding:9px 18px;font-weight:700;font-size:15px;line-height:20px;font-family:inherit;cursor:pointer;background:var(--ink);color:#fff}
+  .btn.pink{background:var(--pink);font-weight:800}
+  .btn.ghost{background:var(--quiet);color:var(--ink)}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .stats{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+  .stat{background:#fff;border-radius:16px;padding:12px 18px;min-width:150px}
+  .stat b{display:block;font-size:28px;line-height:34px;font-weight:800}
+  .stat span{font-size:13px;font-weight:600;color:var(--muted)}
+  .stat.accent{box-shadow:inset 0 -4px 0 var(--pink)}
+  .chip{display:inline-block;font-size:13px;font-weight:700;line-height:18px;padding:2px 10px;border-radius:999px;background:var(--quiet)}
+  .chip.dup{background:var(--blush)}.chip.ok{background:#d4ecdf}.chip.rev{background:var(--peach)}.chip.lav{background:var(--lav)}.chip.rose{background:var(--rose)}
+  .chip.stop{background:var(--ink);color:#fff}
+  .gift{border:1px solid var(--track);border-radius:16px;padding:16px;margin-top:12px;display:grid;grid-template-columns:minmax(240px,1fr) 2fr;gap:16px}
+  .gift.isdup{border:2px dashed var(--pink);background:#fff7fa}
+  @media(max-width:900px){.gift{grid-template-columns:1fr}}
+  .src{background:var(--quiet);border-radius:12px;padding:12px;font:500 14px/21px ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word}
+  .src mark{background:var(--blush);border-radius:4px;padding:0 2px}
+  .fields{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .fields label{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .note{font-size:14px;line-height:20px;color:var(--muted)}
+  .warn{background:#fff3e6;border-left:4px solid var(--warn);padding:8px 12px;border-radius:8px;font-size:14px;line-height:20px;margin-top:8px}
+  .alert{background:#fde8ef;border-left:4px solid var(--pink);padding:8px 12px;border-radius:8px;font-size:14px;line-height:20px;margin-top:8px}
+  .good{background:#e8f5ee;border-left:4px solid var(--ok);padding:8px 12px;border-radius:8px;font-size:14px;line-height:20px;margin-top:8px}
+  table{width:100%;border-collapse:collapse;font-size:14px;line-height:20px}
+  th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:6px 8px;border-bottom:1px solid var(--track)}
+  td{padding:8px;border-bottom:1px solid var(--track);vertical-align:top}
+  .cost{font-size:12px;font-weight:700;color:var(--muted)}
+  .hidden{display:none}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;font-size:14px;opacity:0;transition:opacity .2s;z-index:50}
+  .toast.on{opacity:1}
+  footer{max-width:1240px;margin:0 auto;padding:8px 24px 40px;font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <div class="brand">QWELL Ops Desk<small>Gifts, volunteers and the Monday digest</small></div>
+  <span class="fict"><i></i>Fictional data</span>
+  <div class="clock">Scenario clock <code id="clock">…</code>
+    <button class="btn ghost" style="padding:4px 12px;font-size:13px" onclick="jump('event_day')">Jump to Dec 14</button>
+    <button class="btn ghost" style="padding:4px 12px;font-size:13px" onclick="resetAll()">Reset demo</button></div>
+  <nav>
+    <button data-tab="gifts" class="on">1–2 · Gifts</button>
+    <button data-tab="vols">3 · Volunteers</button>
+    <button data-tab="digest">4 · Digest</button>
+  </nav>
+</div></header>
+
+<main>
+<!-- ============================================================ GIFTS -->
+<section id="tab-gifts">
+  <h1>Gift notices to verified records</h1>
+  <p class="lede">Paste a gift notice. The desk pulls out the details next to the original text, a person checks and approves them, and the export gets a short thank-you draft. A repeat notice is held for review, never counted twice.</p>
+  <div class="stats" id="giftStats"></div>
+  <div class="card">
+    <h2>Paste a gift notice</h2>
+    <textarea id="notice" placeholder="Dec 10, 2026. Juniper Circle gave $250 for volunteer training. Gift reference DEMO-017."></textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="btn pink" onclick="parseNotice()">Read notice</button>
+      <button class="btn ghost" onclick="importInbox()">Pull notices from GREATER test inbox</button>
+      <a class="btn ghost" href="/api/gifts/export.csv" style="text-decoration:none" id="exportBtn">Export approved CSV</a>
+      <span class="cost" id="giftCost">Model calls this run: 0 · tokens 0 · $0.00 (rules, no model)</span>
+    </div>
+  </div>
+  <div id="gifts"></div>
+</section>
+
+<!-- ============================================================ VOLUNTEERS -->
+<section id="tab-vols" class="hidden">
+  <h1>Volunteer triage</h1>
+  <p class="lede">Unanswered signups come first. Each one gets a short draft reply and a first task that fits what they told us. Nothing goes anywhere until a person approves it, and even then it only lands in the mock outbox.</p>
+  <div id="vols"><div class="card note">Loading…</div></div>
+</section>
+
+<!-- ============================================================ DIGEST -->
+<section id="tab-digest" class="hidden">
+  <div id="digest"><div class="card note">Loading…</div></div>
+</section>
+</main>
+<footer>All people, gifts and messages here are fictional. Nothing is sent: approved messages are recorded in the mock API's outbox (status recorded_not_sent). Contact details are hidden on screen and left out of exports.</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt$ = n => "$" + Number(n).toLocaleString("en-US", {minimumFractionDigits: Number(n)%1 ? 2 : 0, maximumFractionDigits: 2});
+async function api(path, body){
+  const r = await fetch(path, body === undefined ? {} : {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
+  const j = await r.json().catch(() => ({}));
+  if(!r.ok){ toast(j.error || j.reason || ("Error " + r.status)); j.__err = true; }
+  return j;
+}
+function toast(m){ const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 3200); }
+
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+function showTab(t){
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
+  ["gifts","vols","digest"].forEach(x => $("#tab-"+x).classList.toggle("hidden", x !== t));
+  if(t === "vols" && window.loadVols) loadVols();
+  if(t === "digest" && window.loadDigest) loadDigest();
+}
+async function loadClock(){ const c = await api("/api/clock"); $("#clock").textContent = (c.now||"").replace("T"," ").slice(0,16) + " CT"; }
+async function jump(name){ await api("/api/clock/advance", {to:name}); await loadClock(); refreshCurrent(); toast("Clock moved to " + name.replace("_"," ")); }
+async function resetAll(){ await api("/api/reset", {}); await loadClock(); renderGifts(await api("/api/gifts")); refreshCurrent(); toast("Demo reset: clock back to Nov 2, outbox and records cleared"); }
+function refreshCurrent(){ const on = document.querySelector("nav button.on").dataset.tab; if(on==="vols"&&window.loadVols) loadVols(); if(on==="digest"&&window.loadDigest) loadDigest(); }
+
+/* ---------------- gifts ---------------- */
+async function parseNotice(){
+  const text = $("#notice").value.trim();
+  if(!text){ toast("Paste a notice first"); return; }
+  const r = await api("/api/gifts/parse", {text});
+  renderGifts(r);
+  toast(r.row.status === "duplicate" ? "Held for review: looks like " + r.row.duplicate_of : "Read the notice. Check it against the original, then approve.");
+}
+async function importInbox(){
+  const r = await api("/api/gifts/test-inbox", {});
+  if(r.__err || r.error) return;
+  renderGifts(r); toast(r.added.length + " gift records pulled from the test inbox and the ActBlue export");
+}
+function highlight(src, g){
+  let s = esc(src);
+  [g.amount && g.amount.replace(/\.00$/,""), g.source_ref, g.stated_purpose !== "Not stated" && g.stated_purpose, g.donor_label].filter(Boolean)
+    .forEach(v => { const e = esc(v).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); s = s.replace(new RegExp(e, "i"), m => "<mark>"+m+"</mark>"); });
+  return s;
+}
+function prefLine(g){
+  if(!g.prefs) return "";
+  const p = g.prefs.by_purpose, fa = p.fundraising_appeals || {}, pu = p.program_updates || {};
+  if(g.prefs.do_not_contact) return `<div class="alert"><b>Do not contact.</b> No thank-you email; a person decides how to acknowledge this gift.</div>`;
+  if(fa.status === "paused" || fa.status === "opted_out")
+    return `<div class="warn"><b>Fundraising appeals ${esc(fa.status.replace("_"," "))}</b> since ${esc((fa.since||"").slice(0,10))}: ${esc(fa.note||"")} Program updates: <b>${esc(pu.status||"no record")}</b>. A plain thank-you is fine; <b>no appeal will be drafted</b> and the thank-you has no ask in it.</div>`;
+  return `<div class="note" style="margin-top:6px">Preferences checked: appeals ${esc(fa.status||"no record")}, program updates ${esc(pu.status||"no record")}.</div>`;
+}
+function renderGifts(s){
+  $("#giftStats").innerHTML = `
+    <div class="stat accent"><b>${fmt$(s.approved_total)}</b><span>Approved total in export</span></div>
+    <div class="stat"><b>${s.approved_count}</b><span>Approved gift records</span></div>
+    <div class="stat"><b>${s.thank_you_drafts}</b><span>Thank-you drafts</span></div>
+    <div class="stat"><b>${s.duplicates_flagged}</b><span>Duplicates held for review</span></div>`;
+  $("#gifts").innerHTML = s.gifts.slice().reverse().map(g => {
+    const dup = g.status === "duplicate", ok = g.status === "approved", dis = g.status === "dismissed";
+    const chip = dup ? `<span class="chip dup">Possible duplicate of ${esc(g.duplicate_of)} · ${esc(g.duplicate_reason)}</span>`
+               : ok ? `<span class="chip ok">Approved</span>` : dis ? `<span class="chip">Dismissed as duplicate</span>` : `<span class="chip rev">Needs a person to check</span>`;
+    const ro = ok || dis ? "disabled" : "";
+    return `<div class="gift ${dup ? "isdup" : ""}" id="${g.id}">
+      <div><h3>${esc(g.id)} · original ${esc(g.source)}${g.source_id ? " " + esc(g.source_id) : ""}</h3>
+        <div class="src">${highlight(g.original_text, g)}</div>
+        <div class="note" style="margin-top:6px">Highlighted text is what the desk read. Contact details are hidden.</div></div>
+      <div>
+        <div class="row" style="justify-content:space-between;margin-bottom:8px">${chip}</div>
+        <div class="fields">
+          <div><label>Gift date</label><input data-k="date" value="${esc(g.date)}" ${ro}></div>
+          <div><label>Donor label</label><input data-k="donor_label" value="${esc(g.donor_label)}" ${ro}></div>
+          <div><label>Amount ($)</label><input data-k="amount" value="${esc(g.amount)}" ${ro}></div>
+          <div><label>Recurring</label><input data-k="recurring" value="${esc(g.recurring)}" placeholder="one-time" ${ro}></div>
+          <div style="grid-column:span 2"><label>Donor's stated purpose (kept in the record)</label><input data-k="stated_purpose" value="${esc(g.stated_purpose)}" ${ro}></div>
+          <div style="grid-column:span 3"><label>Source reference</label><input data-k="source_ref" value="${esc(g.source_ref)}" ${ro}></div>
+        </div>
+        ${g.missing && g.missing.length && !ok ? `<div class="warn">Couldn't find: ${g.missing.map(esc).join(", ")}. Fill it in from the original before approving.</div>` : ""}
+        ${g.export_match ? `<div class="good">Matched in the platform export: ${esc(g.export_match)}.</div>` : ""}
+        ${prefLine(g)}
+        ${dup ? `<div class="alert">Not counted. A person checks it: dismiss it, or confirm it's a separate gift.</div>` : ""}
+        ${ok ? `<div style="margin-top:10px"><label class="note"><b>Thank-you draft</b> (editable, goes in the export; nothing is sent)</label>
+                 <textarea data-ty="${g.id}" style="min-height:170px">${esc(g.thank_you)}</textarea>
+                 <div class="row" style="margin-top:6px"><button class="btn ghost" onclick="saveTy('${g.id}')">Save thank-you</button></div></div>` : ""}
+        ${!ok && !dis ? `<div class="row" style="margin-top:10px">
+            ${dup ? `<button class="btn ghost" onclick="dismiss('${g.id}')">Dismiss duplicate</button>
+                     <button class="btn ghost" onclick="approve('${g.id}', true)">It's a separate gift: approve</button>`
+                  : `<button class="btn pink" onclick="approve('${g.id}')">Approve record</button>`}</div>` : ""}
+      </div></div>`;
+  }).join("") || `<div class="card note">No gift notices yet. Paste one above.</div>`;
+}
+function fieldsOf(id){ const o = {}; document.querySelectorAll(`#${id} input[data-k]`).forEach(i => o[i.dataset.k] = i.value); return o; }
+async function approve(id, override){ const r = await api(`/api/gifts/${id}/approve`, {...fieldsOf(id), override_duplicate: !!override}); if(!r.__err){ renderGifts(r); toast("Approved. Thank-you draft added to the export."); } else renderGifts(await api("/api/gifts")); }
+async function dismiss(id){ renderGifts(await api(`/api/gifts/${id}/update`, {dismiss:true})); toast("Dismissed. Export total unchanged."); }
+async function saveTy(id){ await api(`/api/gifts/${id}/update`, {thank_you: document.querySelector(`[data-ty=${id}]`).value}); toast("Thank-you saved"); }
+
+loadClock(); api("/api/gifts").then(renderGifts);
+</script>
+<script src="/static/vols.js"></script>
+</body>
+</html>
