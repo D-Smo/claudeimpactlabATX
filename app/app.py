@@ -282,6 +282,11 @@ def update_gift(gid, fields):
         return 200, gift_summary()
 
 
+def paused():
+    """Kill switch: create a file named PAUSED in the repo root to stop every approval."""
+    return os.path.exists(os.path.join(ROOT, "PAUSED"))
+
+
 # --------------------------------------------------------------------------- HTTP
 
 class Handler(BaseHTTPRequestHandler):
@@ -330,6 +335,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         p = self.path.split("?")[0]
         b = self.body()
+        if paused() and (p.endswith("/approve")):
+            return self.send(423, {"error": "The desk is paused (a file named PAUSED is in the repo root). "
+                                            "Drafts stay as drafts; nothing is recorded until it's removed."})
         if p == "/api/gifts/parse":
             row = parse_notice(b.get("text", ""))
             return self.send(200, {"row": new_gift(row), **gift_summary()})
